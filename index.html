@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoltSpace Live</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body class="theme-dark">
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <i class="fa-solid fa-bolt text-purple"></i>
+        <span class="text-gradient">VoltSpace</span>
+      </div>
+      <ul class="nav-menu">
+        <li class="nav-item active" onclick="window.ui.switchTab('dashboard')">
+          <i class="fa-solid fa-chart-pie"></i> Dashboard
+        </li>
+        <li class="nav-item" onclick="window.ui.switchTab('profiles')">
+          <i class="fa-solid fa-users"></i> Profiles
+        </li>
+        <li class="nav-item" onclick="window.ui.switchTab('analytics')">
+          <i class="fa-solid fa-chart-line"></i> Analytics
+        </li>
+        <li class="nav-item" onclick="window.ui.switchTab('settings')">
+          <i class="fa-solid fa-gear"></i> Settings
+        </li>
+      </ul>
+      
+      <!-- Connect Hardware Button -->
+      <button id="btnConnect" class="btn-primary mt-auto" onclick="window.app.connectHardware()">
+        <i class="fa-solid fa-microchip"></i> Connect ESP32
+      </button>
+      <div id="hardwareStatus" class="status-text mt-2"><span class="status-dot red"></span> Hardware Disconnected</div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="dashboard-header">
+        <div>
+          <h1>Energy Workspace</h1>
+          <p class="text-secondary">Manage profiles and monitor real-time consumption.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn-secondary" onclick="window.ui.openModal()">
+            <i class="fa-solid fa-plus"></i> New Profile
+          </button>
+          <button class="btn-secondary" onclick="window.app.downloadBill()">
+            <i class="fa-solid fa-download"></i> Export Bill
+          </button>
+        </div>
+      </header>
+
+      <!-- Alert Banner -->
+      <div id="alertBanner" class="alert-banner hidden">
+        <i class="fa-solid fa-triangle-exclamation fa-fade"></i>
+        <div>
+          <strong id="alertTitle">High Usage Detected!</strong>
+          <p id="alertMessage">Load exceeds threshold. Reduce usage immediately to save money.</p>
+        </div>
+      </div>
+      
+      <!-- Smart Suggestion Banner -->
+      <div id="suggestionBanner" class="suggestion-banner hidden">
+        <i class="fa-regular fa-lightbulb text-yellow"></i>
+        <span id="suggestionText">Smart suggestion goes here.</span>
+      </div>
+
+      <!-- Tab Content: Dashboard -->
+      <div id="tab-dashboard" class="tab-pane active">
+        <!-- Global Stats -->
+        <div class="metrics-grid">
+          <div class="glass-panel metric-card">
+            <div class="metric-header">
+              <i class="fa-solid fa-bolt text-purple"></i> Total Load
+            </div>
+            <div class="metric-value text-purple"><span id="valTotalLoad">0</span><small>W</small></div>
+            <div class="load-bar-container mt-2">
+              <div id="totalLoadBar" class="load-bar fill-purple"></div>
+            </div>
+          </div>
+          <div class="glass-panel metric-card">
+            <div class="metric-header">
+              <i class="fa-solid fa-battery-full text-cyan"></i> Total Energy
+            </div>
+            <div class="metric-value text-cyan"><span id="valTotalEnergy">0.00</span><small>kWh</small></div>
+          </div>
+          <div class="glass-panel metric-card">
+            <div class="metric-header">
+              <i class="fa-solid fa-indian-rupee-sign text-green"></i> Total Bill
+            </div>
+            <div class="metric-value text-green"><span id="valTotalCost">0.00</span></div>
+            <div class="text-secondary mt-2" style="font-size: 12px">Projected: ₹<span id="valProjected">0.00</span>/mo</div>
+          </div>
+          <div class="glass-panel metric-card oled-card">
+             <div class="oled-screen" id="oledDisplay">
+               <div class="oled-row">VOLTSPACE V2</div>
+               <div class="oled-row">------------</div>
+               <div class="oled-row" id="oledCHA">CH A: IDLE</div>
+               <div class="oled-row" id="oledCHB">CH B: IDLE</div>
+               <div class="oled-row" id="oledTot">TOT: 0.00 INR</div>
+             </div>
+          </div>
+        </div>
+
+        <div class="charts-grid mt-4">
+          <!-- Gamification Panel -->
+          <div class="glass-panel gamification-panel">
+            <h3><i class="fa-solid fa-trophy text-yellow"></i> Efficiency Leaderboard</h3>
+            <div id="leaderboardList" class="leaderboard-list">
+              <!-- JS Populated -->
+            </div>
+            <h4 class="mt-4">Top Badges</h4>
+            <div class="achievements-grid" id="badgesList">
+              <!-- JS Populated -->
+            </div>
+          </div>
+
+          <div class="glass-panel chart-container">
+             <h3>Cost Split (Pie)</h3>
+             <div class="chart-wrapper">
+               <canvas id="pieChart"></canvas>
+             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Profiles -->
+      <div id="tab-profiles" class="tab-pane">
+        <div id="usersGrid" class="users-grid">
+          <!-- JS Populated User Cards -->
+        </div>
+      </div>
+
+      <!-- Tab Content: Analytics -->
+      <div id="tab-analytics" class="tab-pane">
+        <div class="charts-grid-large">
+          <div class="glass-panel chart-container">
+             <h3>Cost Over Time (Line)</h3>
+             <div class="chart-wrapper">
+               <canvas id="lineChart"></canvas>
+             </div>
+          </div>
+          <div class="glass-panel chart-container mt-4">
+             <h3>Energy Usage by Profile (Bar)</h3>
+             <div class="chart-wrapper">
+               <canvas id="barChart"></canvas>
+             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: Settings -->
+      <div id="tab-settings" class="tab-pane">
+        <div class="glass-panel p-4 max-w-md">
+          <h3>Simulation Settings</h3>
+          <div class="form-group mt-3">
+            <label>Tariff (₹ per kWh)</label>
+            <input type="number" id="inputTariff" value="8" step="0.5">
+          </div>
+          <div class="form-group">
+            <label>Overload Threshold (W)</label>
+            <input type="number" id="inputThreshold" value="3000" step="100">
+          </div>
+          <div class="form-group">
+            <label>Time Scaling (Simulated Speed)</label>
+            <select id="inputTimeScale">
+              <option value="1">1x (Real time)</option>
+              <option value="60">60x (1 min = 1 hr)</option>
+              <option value="3600" selected>3600x (1 sec = 1 hr)</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="window.app.saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add User Modal -->
+  <div id="addUserModal" class="modal-overlay hidden">
+    <div class="glass-panel modal-content">
+      <h2>Create Profile</h2>
+      <div class="form-group mt-3">
+        <label>Name</label>
+        <input type="text" id="newUserName" placeholder="e.g., Ananya">
+      </div>
+      <div class="form-group">
+        <label>Theme Color</label>
+        <input type="color" id="newUserColor" value="#b026ff" class="color-picker">
+      </div>
+      <div class="modal-actions mt-4">
+        <button class="btn-secondary" onclick="window.ui.closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="window.app.addProfile()">Add Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load JS -->
+  <script src="app.js"></script>
+</body>
+</html>
